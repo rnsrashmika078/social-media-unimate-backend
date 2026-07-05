@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MailController;
 use App\Http\Controllers\PostController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -38,4 +40,13 @@ Route::prefix('v1/post')->group(function () {
     Route::get('/like/{post_id}', [PostController::class, 'getLikeByPostId']);
     Route::post('/comment/{post_id}/{user_id}', [PostController::class, 'commentPost']);
     Route::get('/comment/{post_id}', [PostController::class, 'getCommentByPostId']);
+    Route::get('/log', function () {
+        Log::info('hey this is first login');
+    });
 })->middleware('auth:sanctum');
+
+Route::prefix('v1/email')->group(
+    function () {
+        Route::get('/send-email', [MailController::class, 'welcomeEmail']);
+    }
+);

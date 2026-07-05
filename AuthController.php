@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -23,11 +24,16 @@ class AuthController extends Controller
             return response()->json([
                 'message' => $e->getMessage(),
 
+
             ]);
         }
     }
     public function register(Request $request)
     {
+        info(message: 'user registered succesfully!');
+        dump('hit');
+        Log::debug('An informational message');
+
         try {
             $fields =  $request->validate([
                 'firstname' => 'required',
