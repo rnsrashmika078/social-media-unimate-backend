@@ -2,68 +2,140 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ConfirmationEvent;
+use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use App\Services\OTPService;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
 
+
+ 
     public function getUserProfile($id)
     {
         try {
-            $user = User::findOrFail($id);
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    "success" => false,
+                    "message" => "User not found!",
+                ], 401);
+            }
             return response()->json([
-                'message' => 'user profile retried successfully!',
-                'user' => $user
-
-            ]);
-        } catch (\Exception $e) {
+                "success" => true,
+                "message" => "Waiting for OTP Verification",
+                "result" => ['user' => Auth::user()],
+                'errors' => null,
+            ], 200);
+        } catch (ValidationException $e) {
+            Log::info("catch errors", context: ['err' => $e->getMessage()]);
             return response()->json([
+                'success' => false,
                 'message' => $e->getMessage(),
-
-            ]);
+                'result' => null,
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Something went wrong. Please try again.',
+                'result' => null,
+                'errors' => null,
+            ], 500);
         }
     }
     public function register(Request $request)
     {
         try {
-            $fields =  $request->validate([
+            $fields = $request->validate([
                 'firstname' => "required",
                 'lastname' => 'required',
                 'username' => 'required',
+                // 'role' => 'required',
                 'email' => 'required|email|unique:users',
                 'password' => 'required|confirmed',
-                'dp' => 'string'
+                'dp' => 'nullable|string'
+            ]);
+            $user =  User::create([
+                'firstname' => $fields['firstname'],
+                'lastname' => $fields['lastname'],
+                'username' => $fields['username'],
+                // 'role' =>  $fields['role'],
+                'email' =>  $fields['email'],
+                'dp' =>  $fields['dp'],
+                'password' => Hash::make($fields['password']),
             ]);
 
-            $user =  User::create($fields);
 
-            $token = $user->createToken($request->username);
-
+            Auth::login($user);
 
             return response()->json([
-                'message' => "Successfully Registered the user!",
-                'user' => $user,
-                'token' => $token->plainTextToken
-
-            ]);
+                "success" => true,
+                "message" => "Waiting for OTP Verification",
+                "result" => ['user' => $user],
+                'errors' => null,
+            ], 202);
         } catch (ValidationException $e) {
-
+            Log::info("catch errors", context: ['err' => $e->getMessage()]);
             return response()->json([
+                'success' => false,
                 'message' => $e->getMessage(),
-                'error' => '422'
-
-            ]);
-        } catch (\Exception $e) {
+                'result' => null,
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Throwable $e) {
             return response()->json([
-                'message' => $e->getMessage(),
-                'error' => '422'
-            ]);
+                'success' => false,
+                'message' => 'Something went wrong. Please try again.',
+                'result' => null,
+                'errors' => null,
+            ], 500);
         }
     }
-    public function login(Request $request)
+    public function login(LoginRequest $request)
+    {
+        try {
+
+            $validate = $request->validated();
+
+            $user = User::where('email', $validate['email'])->first();
+            if (!Auth::attempt($validate)) {
+                return response()->json(['message' => 'Invalid credentials', 'success' => false], status: 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => "Successfully Logged in!",
+                'result' => ['user' => $user],
+                'errors' => null
+
+            ],);
+        } catch (ValidationException $e) {
+            Log::info("catch errors", context: ['err' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'result' => null,
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Something went wrong. Please try again.',
+                'result' => null,
+                'errors' => null,
+            ], 500);
+        }
+    }
+
+    public function resetPassword(Request $request)
     {
         try {
 
@@ -73,65 +145,66 @@ class AuthController extends Controller
             ]);
 
             $user = User::where('email', $request->email)->first();
-
-            if (!$user || !Hash::check($request->password, $user->password)) {
+            if (!$user) {
                 return response()->json([
-                    'message' => "The provided credentials are incorrect.",
+                    'message' => 'Cannot found  the user with this email address',
+
                 ]);
             }
-
+            $user->password = Hash::make($request->password);
             $token = $user->createToken($user->username);
+            $user->save();
 
             return response()->json([
-                'message' => "Successfully Logged in!",
+                'message' => "Successfully reset the password!",
                 'user' => $user,
                 'token' => $token->plainTextToken
-
             ]);
         } catch (ValidationException $e) {
-
+            Log::info("catch errors", context: ['err' => $e->getMessage()]);
             return response()->json([
+                'success' => false,
                 'message' => $e->getMessage(),
-                'error' => '422'
-
-            ]);
-        } catch (\Exception $e) {
+                'result' => null,
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Throwable $e) {
             return response()->json([
-                'message' => $e->getMessage(),
-                'error' => '404'
-            ]);
+                'success' => false,
+                'message' => 'Something went wrong. Please try again.',
+                'result' => null,
+                'errors' => null,
+            ], 500);
         }
     }
 
-    public function resetPassword(Request $request)
+    public function logout()
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
-        ]);
+        Auth::guard('web')->logout();
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
 
-        $user = User::where('email', $request->email)->first();
+        return response()->json(['message' => 'Logged out', 'success' => true], 200);
+    }
+    public function user()
+    {
+        $user = Auth::user();
+
         if (!$user) {
             return response()->json([
-                'message' => 'Cannot found  the user with this email address',
-            ]);
+                "success" => false,
+                "message" => "User not authenticated!",
+                "result" => Auth::user(),
+                "errors" => null,
+            ], 401);
         }
-        $user->password = Hash::make($request->password);
-        $token = $user->createToken($user->username);
-        $user->save();
-
         return response()->json([
-            'message' => "Successfully reset the password!",
-            'user' => $user,
-            'token' => $token->plainTextToken
-        ]);
+            "success" => true,
+            "message" => "Retrived user details!",
+            "result" => Auth::user(),
+            "errors" => null,
+        ], 200);
     }
-    public function logout(Request $request)
-    {
-        $request->user()->tokens()->delete();
-        return response()->json([
-            'message' => "Successfully Logout!",
 
-        ]);
-    }
+   
 }

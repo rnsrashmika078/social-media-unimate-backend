@@ -11,17 +11,15 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
 
 Route::prefix('v1/auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
-    Route::post('/me', function (Request $request) {
-        return $request->user();
-    })->middleware('auth:sanctum');
+    Route::get('/user', [AuthController::class, 'user'])->middleware('auth:sanctum');
+
+
+    // Route::get('/me', [AuthControllerV2::class, 'user'])->middleware('auth:sanctum');
     Route::post('/reset_password', [AuthController::class, 'resetPassword']);
 });
 
@@ -40,13 +38,10 @@ Route::prefix('v1/post')->group(function () {
     Route::get('/like/{post_id}', [PostController::class, 'getLikeByPostId']);
     Route::post('/comment/{post_id}/{user_id}', [PostController::class, 'commentPost']);
     Route::get('/comment/{post_id}', [PostController::class, 'getCommentByPostId']);
-    Route::get('/log', function () {
-        Log::info('hey this is first login');
-    });
 })->middleware('auth:sanctum');
 
-Route::prefix('v1/email')->group(
-    function () {
-        Route::get('/send-email', [MailController::class, 'welcomeEmail']);
-    }
-);
+
+Route::prefix('v1/otp')->group(function () {
+    Route::post('/generate-otp', [AuthController::class, 'generateOTP'])->middleware('throttle:otp');
+    Route::post('/verify-otp', [AuthController::class, 'verifyOTP']);
+})->middleware('auth:sanctum');

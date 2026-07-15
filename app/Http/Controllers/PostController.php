@@ -121,20 +121,34 @@ class PostController extends Controller
     public function getPosts(Request $request)
     {
         try {
-
             $page = $request->query('page', 1);
-            $perPage = $request->query('limit', 2);
+            $perPage = $request->query('limit', 5);
+
             $userId = $request->query('userId', null);
+            $postsQuery = Post::with(['user', 'likedByUsers:id'])
+                ->withCount('comments', 'likedByUsers')
+                ->orderBy('created_at', 'desc');
 
-            $allPosts = Post::with(['user', 'likedByUsers:id'])->when($userId, function ($query) use ($userId) {
-                $query->where('user_id', $userId);
-            })->withCount('comments', 'likedByUsers')->orderBy('created_at', 'desc')->paginate($perPage, ['*'], 'page', $page);
+            if ($userId) {
+                $postsQuery->where('user_id', $userId);
+            }
+
+            $posts = $postsQuery->paginate(
+                $perPage,
+                ['*'],
+                'page',
+                $page
+            );
+
+
+            // $allPosts = Post::with(['user', 'likedByUsers:id'])->when($userId, function ($query) use ($userId) {
+            //     $query->where('user_id', $userId);
+            // })->withCount('comments', 'likedByUsers')->orderBy('created_at', 'desc')->paginate($perPage, ['*'], 'page', $page);
             return response()->json([
-
                 'message' => 'Retrieved all posts successfully!',
-                'data' => $allPosts->items(),
-                'hasMore' => $allPosts->hasMorePages(),
-                'currentPage' => $allPosts->currentPage()
+                'data' => $posts->items(),
+                'hasMore' => $posts->hasMorePages(),
+                'currentPage' => $posts->currentPage()
             ]);
         } catch (\Exception $e) {
 
