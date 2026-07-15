@@ -17,7 +17,7 @@ class AuthController extends Controller
 {
 
 
- 
+
     public function getUserProfile($id)
     {
         try {
@@ -102,30 +102,37 @@ class AuthController extends Controller
     public function login(LoginRequest $request)
     {
         try {
+            $validated = $request->validated();
 
-            $validate = $request->validated();
-
-            $user = User::where('email', $validate['email'])->first();
-            if (!Auth::attempt($validate)) {
-                return response()->json(['message' => 'Invalid credentials', 'success' => false], status: 404);
+            if (!Auth::attempt($validated)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid credentials',
+                    'result' => null,
+                    'errors' => null
+                ], 401);
             }
+
+            $user = Auth::user();
 
             return response()->json([
                 'success' => true,
-                'message' => "Successfully Logged in!",
+                'message' => 'Successfully Logged in!',
                 'result' => ['user' => $user],
                 'errors' => null
-
-            ],);
+            ]);
         } catch (ValidationException $e) {
-            Log::info("catch errors", context: ['err' => $e->getMessage()]);
+            Log::info("Validation error", ['err' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Validation failed',
                 'result' => null,
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
+            Log::error("Login error", ['err' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Something went wrong. Please try again.',
@@ -188,6 +195,7 @@ class AuthController extends Controller
     }
     public function user()
     {
+
         $user = Auth::user();
 
         if (!$user) {
@@ -205,6 +213,4 @@ class AuthController extends Controller
             "errors" => null,
         ], 200);
     }
-
-   
 }

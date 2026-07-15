@@ -11,6 +11,11 @@ use Illuminate\Validation\ValidationException;
 class OTPController extends Controller
 {
     private OTPService $otpService;
+
+    public function __construct(OTPService $otpService)
+    {
+        $this->otpService = $otpService;
+    }
     public function generateOTP(Request $request)
 
     {

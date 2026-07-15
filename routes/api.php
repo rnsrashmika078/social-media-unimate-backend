@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\TwilioController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -15,13 +16,16 @@ Route::get('/', function () {
 Route::prefix('v1/auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
-    Route::get('/user', [AuthController::class, 'user'])->middleware('auth:sanctum');
-
-
-    // Route::get('/me', [AuthControllerV2::class, 'user'])->middleware('auth:sanctum');
     Route::post('/reset_password', [AuthController::class, 'resetPassword']);
 });
+
+// santucm guard
+Route::prefix('v1/auth')->middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', [AuthController::class, 'user']);
+});
+
+
 
 Route::prefix('v1/user')->group(function () {
     Route::post('/get-user-profile/{id}', [AuthController::class, 'getUserProfile']);
@@ -42,6 +46,9 @@ Route::prefix('v1/post')->group(function () {
 
 
 Route::prefix('v1/otp')->group(function () {
-    Route::post('/generate-otp', [AuthController::class, 'generateOTP'])->middleware('throttle:otp');
-    Route::post('/verify-otp', [AuthController::class, 'verifyOTP']);
-})->middleware('auth:sanctum');
+    Route::post('/generate', [AuthController::class, 'generateOTP'])->middleware('throttle:otp');
+    Route::post('/verify', [AuthController::class, 'verifyOTP']);
+});
+Route::prefix('v1/sms')->group(function () {
+    Route::post('/send', [TwilioController::class, 'send'])->middleware('throttle:otp');
+});
