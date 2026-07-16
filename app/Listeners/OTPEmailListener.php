@@ -11,18 +11,7 @@ use Illuminate\Support\Facades\Notification;
 
 class OTPEmailListener
 {
-    /**
-     * Create the event listener.
-     */
-    // public $data;
-    // public function __construct($data)
-    // {
-    //     $this->data = $data;
-    // }
-
-    /**
-     * Handle the event.
-     */
+   
     public function handle(OTPEmailEvent $event): void
     {
         Log::info('Listener Triggered!', [

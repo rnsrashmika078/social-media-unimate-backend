@@ -16,10 +16,12 @@ return new class extends Migration
             $table->string('username');
             $table->string('firstname');
             $table->string('lastname');
+            $table->string('mobile')->nullable();
             $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->string('dp')->nullable();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->boolean('email_verified')->nullable()->default(false);
             $table->rememberToken();
             $table->timestamps();
         });

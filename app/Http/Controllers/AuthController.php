@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\ConfirmationEvent;
 use App\Http\Requests\LoginRequest;
-use App\Http\Requests\RegisterRequest;
 use App\Models\User;
-use App\Services\OTPService;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -58,7 +55,6 @@ class AuthController extends Controller
                 'firstname' => "required",
                 'lastname' => 'required',
                 'username' => 'required',
-                // 'role' => 'required',
                 'email' => 'required|email|unique:users',
                 'password' => 'required|confirmed',
                 'dp' => 'nullable|string'
@@ -67,20 +63,16 @@ class AuthController extends Controller
                 'firstname' => $fields['firstname'],
                 'lastname' => $fields['lastname'],
                 'username' => $fields['username'],
-                // 'role' =>  $fields['role'],
                 'email' =>  $fields['email'],
                 'dp' =>  $fields['dp'],
                 'password' => Hash::make($fields['password']),
             ]);
-
-
-            Auth::login($user);
-
             return response()->json([
                 "success" => true,
                 "message" => "Waiting for OTP Verification",
                 "result" => ['user' => $user],
                 'errors' => null,
+
             ], 202);
         } catch (ValidationException $e) {
             Log::info("catch errors", context: ['err' => $e->getMessage()]);
@@ -110,13 +102,25 @@ class AuthController extends Controller
                     'message' => 'Invalid credentials',
                     'result' => null,
                     'errors' => null
+
                 ], 401);
             }
 
             $user = Auth::user();
 
+
+            if (!$user->hasVerifiedEmail()) {
+                return response()->json([
+                    'message' => 'Redirect to verification',
+                    'success' => true,
+                    'isVerified' => false,
+                    "result" =>  ['user' => $user],
+                    'errors' => null
+                ], 202);
+            }
             return response()->json([
                 'success' => true,
+                'isVerified' => true,
                 'message' => 'Successfully Logged in!',
                 'result' => ['user' => $user],
                 'errors' => null
@@ -128,6 +132,7 @@ class AuthController extends Controller
                 'success' => false,
                 'message' => 'Validation failed',
                 'result' => null,
+                'isVerified' => false,
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
@@ -137,6 +142,7 @@ class AuthController extends Controller
                 'success' => false,
                 'message' => 'Something went wrong. Please try again.',
                 'result' => null,
+                'isVerified' => false,
                 'errors' => null,
             ], 500);
         }

@@ -8,6 +8,7 @@ class Otp extends Model
 {
     protected $fillable = [
         'email',
+        'mobile',
         'code',
         'expires_at',
         'is_used'

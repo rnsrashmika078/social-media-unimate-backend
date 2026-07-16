@@ -37,12 +37,11 @@ class SendMailNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->greeting('Hi ' . ($this->data['username'] ?? '') . '!')
-            ->line('University Attendance System')
+            ->greeting('Hello from Unimate!.')
             ->line('One Time Password')
             ->line($this->data['otp'])
             // ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
+            ->line('Thank you for using Unimate!');
     }
 
     /**

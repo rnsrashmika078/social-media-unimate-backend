@@ -14,7 +14,8 @@ return new class extends Migration
         Schema::create('otps', function (Blueprint $table) {
             $table->id();
             $table->string('code');
-            $table->string('email')->index();
+            $table->string('email')->nullable();
+            $table->string('mobile')->nullable();
             $table->timestamp('expires_at');
             $table->boolean('is_used')->default(false);
             $table->timestamps();

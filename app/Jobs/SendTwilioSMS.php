@@ -1,6 +1,7 @@
 <?php
 namespace App\Jobs;
-use App\Services\TwilioService;
+
+use App\Services\SMSService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
@@ -22,7 +23,7 @@ class SendTwilioSMS implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(TwilioService $twilio): void
+    public function handle(SMSService $twilio): void
     {
         $twilio->sendSMS($this->to, $this->message);
     }

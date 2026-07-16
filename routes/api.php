@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\TwilioController;
+use App\Http\Controllers\VerificationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -46,9 +47,6 @@ Route::prefix('v1/post')->group(function () {
 
 
 Route::prefix('v1/otp')->group(function () {
-    Route::post('/generate', [AuthController::class, 'generateOTP'])->middleware('throttle:otp');
-    Route::post('/verify', [AuthController::class, 'verifyOTP']);
-});
-Route::prefix('v1/sms')->group(function () {
-    Route::post('/send', [TwilioController::class, 'send'])->middleware('throttle:otp');
+    Route::post('/send', [VerificationController::class, 'send'])->middleware('throttle:otp');
+    Route::post('/verify', [VerificationController::class, 'verify'])->middleware('throttle:otp');
 });

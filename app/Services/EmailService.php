@@ -7,10 +7,11 @@ use App\Models\OTP;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
-class OTPService
+class EmailService
 {
-    public function sendOTP(string $email, string $username)
+    public function sendOTP(string $email)
     {
         OTP::where('email', $email)->where('is_used', false)->delete();
         $otpCode = random_int(100000, 999999);
@@ -22,13 +23,16 @@ class OTPService
         ]);
         event(new OTPEmailEvent([
             'email' => $email,
-            'username' => $username,
             'otp' => $otpCode,
         ]));
     }
 
     public function verifyOTP(string $email, string $code)
     {
+        Log::info("VerifyOTP FUNCTION data", [
+            'email' => $email,
+            'code' =>  $code
+        ]);
         $otp = OTP::where('email', $email)
             ->where('code', $code)
             ->first();

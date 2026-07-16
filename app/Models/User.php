@@ -27,13 +27,17 @@ class User extends Authenticatable
         'username',
         'email',
         'password',
-        'dp'
+        'dp',
+        'email_verified_at',
+        'email_verified',
+        'mobile'
     ];
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'email_verified' => 'boolean'
         ];
     }
     public function posts()

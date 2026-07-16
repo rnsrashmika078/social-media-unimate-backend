@@ -24,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
     {
         //
         RateLimiter::for('otp', function (Request $request) {
-            return Limit::perHour(5)->by($request->user() ? $request->user()->id : $request->ip());
+            return Limit::perHour(100)->by($request->user() ? $request->user()->id : $request->ip());
         });
     }
 }
