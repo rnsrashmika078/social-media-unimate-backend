@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FriendController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\TwilioController;
 use App\Http\Controllers\VerificationController;
+use App\Http\Controllers\WebsocketController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -29,7 +31,7 @@ Route::prefix('v1/auth')->middleware('auth:sanctum')->group(function () {
 
 
 Route::prefix('v1/user')->group(function () {
-    Route::post('/get-user-profile/{id}', [AuthController::class, 'getUserProfile']);
+    Route::get('/user-profile', [AuthController::class, 'getUserProfile']);
 });
 
 
@@ -49,4 +51,15 @@ Route::prefix('v1/post')->group(function () {
 Route::prefix('v1/otp')->group(function () {
     Route::post('/send', [VerificationController::class, 'send'])->middleware('throttle:otp');
     Route::post('/verify', [VerificationController::class, 'verify'])->middleware('throttle:otp');
+});
+
+
+Route::prefix('v1/realtime/private')->middleware('auth:sanctum')->group(function () {
+    Route::post('/', [WebsocketController::class, 'sendPrivateMessage']);
+});
+Route::post('/v1/realtime/public', [WebsocketController::class, 'sendPublicMessage']);
+
+
+Route::prefix('v1/friends')->group(function () {
+    Route::get('/', [FriendController::class, 'searchFriend']);
 });

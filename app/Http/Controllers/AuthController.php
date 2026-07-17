@@ -12,23 +12,24 @@ use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
-
-
-
-    public function getUserProfile($id)
+    public function getUserProfile(Request $request)
     {
         try {
-            $user = Auth::user();
+
+            $id = $request->query('id');
+            $user = User::findOrFail($id);
             if (!$user) {
                 return response()->json([
-                    "success" => false,
-                    "message" => "User not found!",
+                    'success' => false,
+                    'message' => 'User not found!',
+                    'result' => null,
+                    'errors' => null,
                 ], 401);
             }
             return response()->json([
-                "success" => true,
-                "message" => "Waiting for OTP Verification",
-                "result" => ['user' => Auth::user()],
+                'success' => true,
+                'message' => 'Successfully retrieved user profile',
+                'result' => ['user' => $user],
                 'errors' => null,
             ], 200);
         } catch (ValidationException $e) {
@@ -68,11 +69,10 @@ class AuthController extends Controller
                 'password' => Hash::make($fields['password']),
             ]);
             return response()->json([
-                "success" => true,
-                "message" => "Waiting for OTP Verification",
-                "result" => ['user' => $user],
+                'success' => true,
+                'message' => 'Waiting for OTP Verification',
+                'result' => ['user' => $user],
                 'errors' => null,
-
             ], 202);
         } catch (ValidationException $e) {
             Log::info("catch errors", context: ['err' => $e->getMessage()]);
@@ -95,26 +95,21 @@ class AuthController extends Controller
     {
         try {
             $validated = $request->validated();
-
             if (!Auth::attempt($validated)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Invalid credentials',
                     'result' => null,
                     'errors' => null
-
                 ], 401);
             }
-
             $user = Auth::user();
-
-
             if (!$user->hasVerifiedEmail()) {
                 return response()->json([
                     'message' => 'Redirect to verification',
                     'success' => true,
                     'isVerified' => false,
-                    "result" =>  ['user' => $user],
+                    'result' =>  ['user' => $user],
                     'errors' => null
                 ], 202);
             }
@@ -160,18 +155,19 @@ class AuthController extends Controller
             $user = User::where('email', $request->email)->first();
             if (!$user) {
                 return response()->json([
-                    'message' => 'Cannot found  the user with this email address',
-
+                    'success' => false,
+                    'message' =>  'Cannot found  the user with this email address',
+                    'result' => null,
+                    'errors' => null,
                 ]);
             }
             $user->password = Hash::make($request->password);
-            $token = $user->createToken($user->username);
             $user->save();
-
             return response()->json([
+                'success' => false,
                 'message' => "Successfully reset the password!",
-                'user' => $user,
-                'token' => $token->plainTextToken
+                'result' => ['user' => $user],
+                'errors' => null,
             ]);
         } catch (ValidationException $e) {
             Log::info("catch errors", context: ['err' => $e->getMessage()]);
@@ -206,17 +202,17 @@ class AuthController extends Controller
 
         if (!$user) {
             return response()->json([
-                "success" => false,
-                "message" => "User not authenticated!",
-                "result" => Auth::user(),
-                "errors" => null,
+                'success' => false,
+                'message' => "User not authenticated!",
+                'result' => null,
+                'errors' => null,
             ], 401);
         }
         return response()->json([
-            "success" => true,
-            "message" => "Retrived user details!",
-            "result" => Auth::user(),
-            "errors" => null,
+            'success' => true,
+            'message' => 'Retrieved user details!',
+            'result' => ['user' => Auth::user()],
+            'errors' => null,
         ], 200);
     }
 }
