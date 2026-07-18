@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppNotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FriendController;
 use App\Http\Controllers\MailController;
@@ -15,7 +16,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-
+// authentication ( register , login , reset_password )
 Route::prefix('v1/auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
@@ -59,7 +60,17 @@ Route::prefix('v1/realtime/private')->middleware('auth:sanctum')->group(function
 });
 Route::post('/v1/realtime/public', [WebsocketController::class, 'sendPublicMessage']);
 
+// for notification
+Route::prefix('v1/notification')->group(function () {
+    Route::get('/', [AppNotificationController::class, 'getNotifications']);
+});
+Route::post('/v1/realtime/public', [WebsocketController::class, 'sendPublicMessage']);
 
-Route::prefix('v1/friends')->group(function () {
+
+Route::middleware('auth:sanctum')->prefix('v1/friends')->group(function () {
     Route::get('/', [FriendController::class, 'searchFriend']);
+    Route::post('/add', [FriendController::class, 'addFriend']);
+    Route::get('/get_requests', [FriendController::class, 'getRequests']);
+    Route::get('/send_requests', [FriendController::class, 'sendRequests']);
+    Route::post('/accept', [FriendController::class, 'acceptRequest']);
 });

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -15,25 +16,33 @@ class AuthController extends Controller
     public function getUserProfile(Request $request)
     {
         try {
-
+            $request->validate([
+                'id' => 'required|integer|exists:users,id',
+            ]);
             $id = $request->query('id');
-            $user = User::findOrFail($id);
-            if (!$user) {
+            $cacheKey = "user:{$id}:profile";
+            $cached = Cache::get($cacheKey);
+            if (!is_null($cached)) {
                 return response()->json([
-                    'success' => false,
-                    'message' => 'User not found!',
-                    'result' => null,
+                    'success' => true,
+                    'message' => 'User data received from cache!',
+                    'result' => ['user' => $cached],
                     'errors' => null,
-                ], 401);
+                ]);
             }
+
+            $user = User::findOrFail($id);
+            Log::info('userArray', ['user' => $user]);
+
+            Cache::put($cacheKey, $user->toArray(),  now()->addMinutes(30));
+
             return response()->json([
                 'success' => true,
-                'message' => 'Successfully retrieved user profile',
+                'message' => 'Retrieved fresh user profile data from database',
                 'result' => ['user' => $user],
                 'errors' => null,
             ], 200);
         } catch (ValidationException $e) {
-            Log::info("catch errors", context: ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -41,6 +50,7 @@ class AuthController extends Controller
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
+            Log::error('getUserProfile failed', ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => 'Something went wrong. Please try again.',

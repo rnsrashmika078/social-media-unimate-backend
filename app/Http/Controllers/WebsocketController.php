@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Events\PrivateChannelEvent;
 use App\Events\PublicChannelEvent;
+use App\Models\AppNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 
@@ -24,8 +26,11 @@ class WebsocketController extends Controller
                 'message' => $validate['message'],
                 'receiver_id' => $validate['receiver_id']
             ]);
-
+            $cacheKey = "notification:{$sender->id}";
+            Cache::forget($cacheKey);
             event(new PrivateChannelEvent($validate['message'], $validate['receiver_id'], $sender));
+            AppNotification::create(['message' => $validate['message'], 'is_read' => false, 'user_id' => $sender->id]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Message sent Successful!',
@@ -33,7 +38,6 @@ class WebsocketController extends Controller
                 'errors' => null,
             ]);
         } catch (ValidationException $e) {
-            Log::info("catch errors", context: ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),

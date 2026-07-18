@@ -17,13 +17,13 @@ class PrivateChannelEvent implements ShouldBroadcastNow
      * Create a new event instance.
      */
 
-    public $data;
+    public $message;
     public $userId;
     public   $sender;
 
-    public function __construct($data,  $userId, $sender)
+    public function __construct($message,  $userId, $sender)
     {
-        $this->data = $data;
+        $this->message = $message;
         $this->userId = $userId;
         $this->sender = $sender;
     }
