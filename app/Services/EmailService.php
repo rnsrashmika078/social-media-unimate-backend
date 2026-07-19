@@ -29,10 +29,6 @@ class EmailService
 
     public function verifyOTP(string $email, string $code)
     {
-        Log::info("VerifyOTP FUNCTION data", [
-            'email' => $email,
-            'code' =>  $code
-        ]);
         $otp = OTP::where('email', $email)
             ->where('code', $code)
             ->first();

@@ -51,10 +51,7 @@ class SMSService
     public function verifyOTP(string $mobile, string $code, string $email)
     {
         $stdMobile = preg_replace('/^0/', '+94', $mobile);
-        Log::info("verification data for sms", [
-            'mobile' => $stdMobile,
-            'code' => $code
-        ]);
+        
         $otp = OTP::where('mobile', $stdMobile)
             ->where('code', $code)
             ->first();

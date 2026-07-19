@@ -14,9 +14,7 @@ class OTPEmailListener
    
     public function handle(OTPEmailEvent $event): void
     {
-        Log::info('Listener Triggered!', [
-            'data' => $event->data
-        ]);
+       
         Notification::route('mail', $event->data['email'])->notify(new SendMailNotification($event->data));
     }
 }

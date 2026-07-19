@@ -8,5 +8,4 @@ Route::get('/', function () {
 });
 
 Route::get('/log', function () {
-    Log::info(message: 'hey this is first login');
 });

@@ -9,7 +9,6 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 
 
 Broadcast::channel('presence-channel.session.{id}', function ($user, $id) {
-    Log::info('test', ['message' => $user->id]);
     return [
         'id' => $user->id,
         'name' => $user->name,
@@ -20,7 +19,6 @@ Broadcast::channel('presence-channel.session.{id}', function ($user, $id) {
     'guards' => ['sanctum']
 ]);
 Broadcast::channel('private-social-channel.user.{id}', function ($user, $id) {
-    Log::info('test', ['message' => $user->id]);
     return $user->id == $id;
 }, [
     'guards' => ['sanctum']

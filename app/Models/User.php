@@ -57,4 +57,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Friendship::class, 'receiver_id');
     }
+    public function notificationsAsReceiver()
+    {
+        return $this->hasMany(AppNotification::class, 'receiver_id');
+    }
+    public function notificationsAsSender()
+    {
+        return $this->hasMany(AppNotification::class, 'sender_id');
+    }
 }

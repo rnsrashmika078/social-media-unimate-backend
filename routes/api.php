@@ -9,6 +9,7 @@ use App\Http\Controllers\TwilioController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\WebsocketController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
@@ -70,7 +71,12 @@ Route::post('/v1/realtime/public', [WebsocketController::class, 'sendPublicMessa
 Route::middleware('auth:sanctum')->prefix('v1/friends')->group(function () {
     Route::get('/', [FriendController::class, 'searchFriend']);
     Route::post('/add', [FriendController::class, 'addFriend']);
-    Route::get('/get_requests', [FriendController::class, 'getRequests']);
-    Route::get('/send_requests', [FriendController::class, 'sendRequests']);
-    Route::post('/accept', [FriendController::class, 'acceptRequest']);
+    Route::get('/list', [FriendController::class, 'getFriends']);
+    // Route::get('/', [FriendController::class, 'sendRequests']);
+    Route::put('/accept', [FriendController::class, 'acceptRequest']);
+});
+
+//flush cache
+Route::get('/flush', function () {
+    Cache::flush();
 });

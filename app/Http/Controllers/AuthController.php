@@ -32,8 +32,20 @@ class AuthController extends Controller
             }
 
             $user = User::findOrFail($id);
-            Log::info('userArray', ['user' => $user]);
 
+            // $user = User::with(['sentFriendRequests:id,firstname,lastname'])->where('id', $id)->firstOrFail();
+            // $user = User::with([
+            //     'sentFriendRequests' => function ($query) {
+            //         // 1. Select the essential foreign keys from the friendships table
+            //         $query->select('id', 'sender_id', 'receiver_id');
+            //     },
+            //     // 2. Nest the receiver profile loading details here
+            //     'sentFriendRequests.receiver:id,firstname,lastname'
+            // ])->findOrFail($id);
+
+            Log::info('AUTH USER WITH FRIENDS', [
+                'user' => $user
+            ]);
             Cache::put($cacheKey, $user->toArray(),  now()->addMinutes(30));
 
             return response()->json([
@@ -43,6 +55,9 @@ class AuthController extends Controller
                 'errors' => null,
             ], 200);
         } catch (ValidationException $e) {
+            Log::info('validated data on AUTH USER', [
+                'data' => $e->getMessage()
+            ]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -50,6 +65,9 @@ class AuthController extends Controller
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
+            Log::info('validated data on AUTHUSER', [
+                'data' => $e->getMessage()
+            ]);
             Log::error('getUserProfile failed', ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
@@ -85,7 +103,6 @@ class AuthController extends Controller
                 'errors' => null,
             ], 202);
         } catch (ValidationException $e) {
-            Log::info("catch errors", context: ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -131,7 +148,6 @@ class AuthController extends Controller
                 'errors' => null
             ]);
         } catch (ValidationException $e) {
-            Log::info("Validation error", ['err' => $e->getMessage()]);
 
             return response()->json([
                 'success' => false,
@@ -180,7 +196,6 @@ class AuthController extends Controller
                 'errors' => null,
             ]);
         } catch (ValidationException $e) {
-            Log::info("catch errors", context: ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -199,6 +214,7 @@ class AuthController extends Controller
 
     public function logout()
     {
+        Cache::flush();
         Auth::guard('web')->logout();
         request()->session()->invalidate();
         request()->session()->regenerateToken();

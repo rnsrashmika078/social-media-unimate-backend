@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('app_notifications', function (Blueprint $table) {
             $table->id();
-            $table->integer('user_id')->index();
+            $table->foreignId('sender_id')->constrained('users')->cascadeOnDelete()->cascadeOnUpdate();;
+            $table->foreignId('receiver_id')->constrained('users')->cascadeOnDelete()->cascadeOnUpdate();
             $table->string('message');
-            $table->boolean('is_read')->default(false);
             $table->timestamps();
         });
     }
