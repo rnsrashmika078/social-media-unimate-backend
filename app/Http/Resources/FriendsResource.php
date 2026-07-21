@@ -31,7 +31,7 @@ class FriendsResource extends JsonResource
                 'lastname' => $this->sender->lastname,
                 'dp' => $this->sender->dp,
             ],
-            'is_send_by_me' => $request->user()->id === $this->sender_id
+            'is_send_by_me' => $request->user()->id === $this->sender_id,
         ];
     }
 }

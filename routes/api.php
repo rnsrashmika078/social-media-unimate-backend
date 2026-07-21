@@ -39,14 +39,14 @@ Route::prefix('v1/user')->group(function () {
 
 Route::prefix('v1/post')->group(function () {
     Route::post('/add', [PostController::class, 'addPost']);
+    Route::post('/comment', [PostController::class, 'commentPost']);
+    Route::get('/comment', [PostController::class, 'getCommentByPostId']);
+    Route::post('/like', [PostController::class, 'likePost']);
     Route::get('/{id}', action: [PostController::class, 'getPostsByMe']);
     Route::get('/', action: [PostController::class, 'getPosts']);
     Route::delete('/{id}', action: [PostController::class, 'deletePost']);
     Route::put('/{id}', action: [PostController::class, 'updatePost']);
-    Route::post('/like/{post_id}/{user_id}', [PostController::class, 'likePost']);
     Route::get('/like/{post_id}', [PostController::class, 'getLikeByPostId']);
-    Route::post('/comment/{post_id}/{user_id}', [PostController::class, 'commentPost']);
-    Route::get('/comment/{post_id}', [PostController::class, 'getCommentByPostId']);
 })->middleware('auth:sanctum');
 
 

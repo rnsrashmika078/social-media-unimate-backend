@@ -20,7 +20,30 @@ class FriendController extends Controller
         try {
             $validated = $request->validate(['searchQuery' => 'required']);
             $searchQuery = $validated['searchQuery'];
-            $friends = User::where('firstname', 'LIKE', "%{$searchQuery}%")->orWhere('lastname', 'LIKE', "%{$searchQuery}%")->get();
+            // $friends = User::where('firstname', 'LIKE', "%{$searchQuery}%")->orWhere('lastname', 'LIKE', "%{$searchQuery}%")->get();
+            $user = Auth::user();
+            $userId = $user->id;
+
+            $friends = User::where(function ($query) use ($searchQuery) {
+                $query->where('firstname', 'LIKE', "%{$searchQuery}%")
+                    ->orWhere('lastname', 'LIKE', "%{$searchQuery}%");
+            })
+                ->where('id', '!=', $userId)
+                ->withExists([
+                    'sentFriendRequests as is_friend' => function ($query) use ($userId) {
+                        $query->where('receiver_id', $userId)
+                            ->where('status', 'accepted');
+                    },
+                    'receivedFriendRequests as is_friend_2' => function ($query) use ($userId) {
+                        $query->where('sender_id', $userId)
+                            ->where('status', 'accepted');
+                    }
+                ])
+                ->get();
+
+            Log::info("Friends data", [
+                'friend' => $friends
+            ]);
             if ($friends->isEmpty()) {
                 return response()->json([
                     'success' => true,
@@ -85,7 +108,7 @@ class FriendController extends Controller
                 'errors' => null,
             ], 200);
 
-            event(new PrivateChannelEvent($validate['message'], $validate['receiver_id'], $user));
+            event(new PrivateChannelEvent($validate['message'], $validate['receiver_id'], $user, "friend_request"));
             AppNotification::create(
                 [
                     'message' => $validate['message'],
@@ -207,7 +230,7 @@ class FriendController extends Controller
             $validate = $request->validate([
                 'id' => 'required|integer',
                 'receiver_id' => 'required|integer',
-                'name' => 'required|string'
+                'name' => 'required|string',
             ]);
 
             $friendship = Friendship::findOrFail($validate['id']);
@@ -215,7 +238,7 @@ class FriendController extends Controller
                 'status' => 'accepted'
             ]);
             $user = Auth::user();
-            event(new PrivateChannelEvent("Your friend request accepted by " . $validate['name'], $validate['receiver_id'], $user));
+            event(new PrivateChannelEvent("Your friend request accepted by " . $validate['name'], $validate['receiver_id'], $user, 'accept_request'));
             return response()->json([
                 'success' => true,
                 'message' => 'You have accepted the friend request',
