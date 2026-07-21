@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\PrivateChannelEvent;
 use App\Events\PrivatePostChannelEvent;
+use App\Models\AppNotification;
 use App\Models\Post;
 use App\Models\PostComments;
 use App\Models\User;
@@ -20,14 +21,23 @@ class PostController extends Controller
         try {
             $validated = $request->validate([
                 'post_id' => 'required|integer',
-                'user_id' => 'required|integer'
+                'user_id' => 'required|integer',
+                'sender_id' => 'required|integer',
+                'name' => 'required|string'
             ]);
             $user = User::findOrFail($validated['user_id']);
 
             if ($user->likedPosts()->where('post_id', $validated['post_id'])->exists()) {
                 $user->likedPosts()->detach($validated['post_id']);
-                // event(new PrivateChannelEvent(" Liked your pots", $validated['user_id'], $user, "friend_request"));
-                // event(new PrivatePostChannelEvent($user->firstname . " Liked your post", $validated['post_id'], $user, 'Application'));
+                $message = $validated['name'] . " Liked your posts";
+
+                event(new PrivateChannelEvent($message, $validated['user_id'], $user, "friend_request"));
+                AppNotification::create([
+                    'sender_id' => $validated['sender_id'],
+                    'receiver_id' => $validated['user_id'],
+                    'type' => 'Application',
+                    'message' => $message
+                ]);
                 return response()->json([
                     'success' => true,
                     'message' => 'You have disliked this post',
@@ -37,7 +47,15 @@ class PostController extends Controller
             }
 
             $user->likedPosts()->attach($validated['post_id']);
-            // event(new PrivateChannelEvent(" Disliked your pots", $validated['user_id'], $user, "friend_request"));
+            $message = $validated['name'] . " disliked your posts";
+
+            event(new PrivateChannelEvent($validated['name'] . " Disliked your pots", $validated['user_id'], $user, "friend_request"));
+            AppNotification::create([
+                'sender_id' => $validated['sender_id'],
+                'receiver_id' => $validated['user_id'],
+                'type' => 'Application',
+                'message' => $message
+            ]);
 
             return response()->json([
                 'success' => true,
@@ -362,7 +380,7 @@ class PostController extends Controller
             ], 500);
         }
     }
-    public function deletePost($id)
+    public function deletet($id)
     {
         try {
             $post = Post::findOrFail($id);
