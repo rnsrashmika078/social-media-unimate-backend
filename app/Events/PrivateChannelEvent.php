@@ -5,11 +5,11 @@ namespace App\Events;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class PrivateChannelEvent implements ShouldBroadcastNow
+class PrivateChannelEvent implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -20,13 +20,11 @@ class PrivateChannelEvent implements ShouldBroadcastNow
     public $message;
     public $userId;
     public   $sender;
-    public $type;
-    public function __construct($message,  $userId, $sender, $type)
+    public function __construct($message,  $userId, $sender)
     {
         $this->message = $message;
         $this->userId = $userId;
         $this->sender = $sender;
-        $this->type = $type;
     }
 
     /**

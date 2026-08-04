@@ -11,6 +11,10 @@ class AppNotification extends Model
         'receiver_id',
         'type',
         'message',
+        // 'from',
+        // 'to',
+        // 'type',
+        // 'task'
     ];
 
     public function userAsReceiver()

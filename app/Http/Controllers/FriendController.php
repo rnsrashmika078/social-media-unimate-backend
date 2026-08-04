@@ -108,12 +108,14 @@ class FriendController extends Controller
                 'errors' => null,
             ], 200);
 
-            event(new PrivateChannelEvent($validate['message'], $validate['receiver_id'], $user, "friend_request"));
+            event(new PrivateChannelEvent($validate['message'], $validate['receiver_id'], $user));
+
             AppNotification::create(
                 [
                     'message' => $validate['message'],
                     'sender_id' => $user->id,
                     'receiver_id' => $receiver_id,
+                    'type' => 'friend-request'
                 ]
             );
 
@@ -238,7 +240,9 @@ class FriendController extends Controller
                 'status' => 'accepted'
             ]);
             $user = Auth::user();
-            event(new PrivateChannelEvent("Your friend request accepted by " . $validate['name'], $validate['receiver_id'], $user, 'accept_request'));
+            $cacheKey = "notification:{$user->id}";
+            Cache::forget($cacheKey);
+            event(new PrivateChannelEvent("Your friend request accepted by " . $validate['name'], $validate['receiver_id'], $user));
             return response()->json([
                 'success' => true,
                 'message' => 'You have accepted the friend request',

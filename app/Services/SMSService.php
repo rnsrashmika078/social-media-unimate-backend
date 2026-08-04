@@ -7,7 +7,6 @@ use App\Models\OTP;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Twilio\Rest\Client;
 
 class SMSService
@@ -36,17 +35,17 @@ class SMSService
         OTP::where('mobile', $stdMobile)->where('is_used', false)->delete();
         $otp = random_int(100000, 999999);
 
-        OTP::create(attributes: [
+        OTP::create( [
             'mobile' => $stdMobile,
             'code' => $otp,
             'expires_at' => Carbon::now()->addMinutes($max) // expire in menitue
-        ]);
+        ]); 
         $message  = 'Hello from Unimate!.' . 'OTP: ' . $otp;
         // $this->client->messages->create($mobile, [
         //     'from' => $this->from,
         //     'body' => $message,
         // ]);
-        SendTwilioSMS::dispatch($stdMobile, $message);
+       SendTwilioSMS::dispatch($stdMobile, $message);
     }
     public function verifyOTP(string $mobile, string $code, string $email)
     {

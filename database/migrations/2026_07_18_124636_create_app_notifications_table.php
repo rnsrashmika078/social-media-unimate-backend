@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('sender_id')->constrained('users')->cascadeOnDelete()->cascadeOnUpdate();;
             $table->foreignId('receiver_id')->constrained('users')->cascadeOnDelete()->cascadeOnUpdate();
             $table->string('message');
+            $table->string('type')->default("application");
             $table->timestamps();
         });
     }

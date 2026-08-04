@@ -3,14 +3,10 @@
 use App\Http\Controllers\AppNotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FriendController;
-use App\Http\Controllers\MailController;
 use App\Http\Controllers\PostController;
-use App\Http\Controllers\TwilioController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\WebsocketController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -44,7 +40,7 @@ Route::prefix('v1/post')->group(function () {
     Route::post('/like', [PostController::class, 'likePost']);
     Route::get('/{id}', action: [PostController::class, 'getPostsByMe']);
     Route::get('/', action: [PostController::class, 'getPosts']);
-    Route::delete('/{id}', action: [PostController::class, 'deletePost']);
+    Route::delete('/', action: [PostController::class, 'delete']);
     Route::put('/{id}', action: [PostController::class, 'updatePost']);
     Route::get('/like/{post_id}', [PostController::class, 'getLikeByPostId']);
 })->middleware('auth:sanctum');
@@ -64,6 +60,7 @@ Route::post('/v1/realtime/public', [WebsocketController::class, 'sendPublicMessa
 // for notification
 Route::prefix('v1/notification')->group(function () {
     Route::get('/', [AppNotificationController::class, 'getNotifications']);
+    Route::delete('/', [AppNotificationController::class, 'clearNotification']);
 });
 Route::post('/v1/realtime/public', [WebsocketController::class, 'sendPublicMessage']);
 

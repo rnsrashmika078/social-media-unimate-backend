@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
+
 class AuthController extends Controller
 {
     public function getUserProfile(Request $request)
@@ -30,19 +31,7 @@ class AuthController extends Controller
                     'errors' => null,
                 ]);
             }
-
             $user = User::findOrFail($id);
-
-            // $user = User::with(['sentFriendRequests:id,firstname,lastname'])->where('id', $id)->firstOrFail();
-            // $user = User::with([
-            //     'sentFriendRequests' => function ($query) {
-            //         // 1. Select the essential foreign keys from the friendships table
-            //         $query->select('id', 'sender_id', 'receiver_id');
-            //     },
-            //     // 2. Nest the receiver profile loading details here
-            //     'sentFriendRequests.receiver:id,firstname,lastname'
-            // ])->findOrFail($id);
-
             Log::info('AUTH USER WITH FRIENDS', [
                 'user' => $user
             ]);
@@ -80,6 +69,7 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         try {
+
             $fields = $request->validate([
                 'firstname' => "required",
                 'lastname' => 'required',
@@ -88,6 +78,7 @@ class AuthController extends Controller
                 'password' => 'required|confirmed',
                 'dp' => 'nullable|string'
             ]);
+
             $user =  User::create([
                 'firstname' => $fields['firstname'],
                 'lastname' => $fields['lastname'],
@@ -103,6 +94,7 @@ class AuthController extends Controller
                 'errors' => null,
             ], 202);
         } catch (ValidationException $e) {
+            Log::error('sign up error', ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -110,6 +102,7 @@ class AuthController extends Controller
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
+            Log::error('sign up error', ['err' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => 'Something went wrong. Please try again.',
@@ -218,14 +211,11 @@ class AuthController extends Controller
         Auth::guard('web')->logout();
         request()->session()->invalidate();
         request()->session()->regenerateToken();
-
         return response()->json(['message' => 'Logged out', 'success' => true], 200);
     }
     public function user()
     {
-
         $user = Auth::user();
-
         if (!$user) {
             return response()->json([
                 'success' => false,
@@ -236,8 +226,8 @@ class AuthController extends Controller
         }
         return response()->json([
             'success' => true,
-            'message' => 'Retrieved user details!',
-            'result' => ['user' => Auth::user()],
+            'message' => 'Retrieved user details from database!',
+            'result' => $user,
             'errors' => null,
         ], 200);
     }

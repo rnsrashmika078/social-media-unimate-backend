@@ -3,19 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Events\PrivateChannelEvent;
-use App\Events\PrivatePostChannelEvent;
+use App\Http\Resources\CommentResource;
+use App\Http\Resources\PostResource;
 use App\Models\AppNotification;
 use App\Models\Post;
 use App\Models\PostComments;
-use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 
 class PostController extends Controller
 {
-
-
     public function likePost(Request $request)
     {
         try {
@@ -23,52 +23,35 @@ class PostController extends Controller
                 'post_id' => 'required|integer',
                 'user_id' => 'required|integer',
                 'sender_id' => 'required|integer',
-                'name' => 'required|string'
+                'name' => 'required|string',
+                'is_my_post' => 'required|boolean'
             ]);
-            $user = User::findOrFail($validated['user_id']);
+            $user = Auth::user();
+            $post = Post::findOrFail($validated['post_id']);
 
-            if ($user->likedPosts()->where('post_id', $validated['post_id'])->exists()) {
-                $user->likedPosts()->detach($validated['post_id']);
-                $message = $validated['name'] . " Liked your posts";
+            $message = $validated['name'] . " react your posts";
 
-                event(new PrivateChannelEvent($message, $validated['user_id'], $user, "friend_request"));
-                AppNotification::create([
-                    'sender_id' => $validated['sender_id'],
-                    'receiver_id' => $validated['user_id'],
-                    'type' => 'Application',
-                    'message' => $message
-                ]);
-                return response()->json([
-                    'success' => true,
-                    'message' => 'You have disliked this post',
-                    'result' => ['isLike' => false],
-                    'errors' => null,
-                ], 200);
-            }
-
-            $user->likedPosts()->attach($validated['post_id']);
-            $message = $validated['name'] . " disliked your posts";
-
-            event(new PrivateChannelEvent($validated['name'] . " Disliked your pots", $validated['user_id'], $user, "friend_request"));
-            AppNotification::create([
+            $isExists = $post->likedByUsers()->where('user_id', $user->id)->exists();
+            $post->likedByUsers()->toggle($user->id);
+            $create = !$validated['is_my_post'] && !$isExists && AppNotification::create([
                 'sender_id' => $validated['sender_id'],
                 'receiver_id' => $validated['user_id'],
-                'type' => 'Application',
+                'type' => 'post-notification-like',
                 'message' => $message
             ]);
+            $exec = !$validated['is_my_post'] && !$isExists && event(new PrivateChannelEvent($message, $validated['user_id'], $user));
+
+            //    clear cache
+            $cacheKey = "notification:{$user->id}";
+            Cache::forget($cacheKey);
+
 
             return response()->json([
                 'success' => true,
-                'message' => 'You have liked this post',
+                'message' => 'you have reacted',
                 'result' => ['isLike' => true],
                 'errors' => null,
             ], 200);
-            // return response()->json([
-            //     'success' => true,
-            //     'message' => 'You have disliked this post',
-            //     'result' => ['isLike' => false],
-            //     'errors' => null,
-            // ], 200);
         } catch (ValidationException $e) {
             Log::info('like post error', [
                 'data' => $e->getMessage()
@@ -131,6 +114,9 @@ class PostController extends Controller
                 'comment' => 'required|string',
                 'user_id' => 'required|integer',
                 'post_id' => 'required|integer',
+                'post_owner' => 'required|integer',
+                'name' => 'required|string',
+                'is_my_post' => 'required|boolean',
             ]);
             $post = Post::findOrFail($validated['post_id']);
             PostComments::create([
@@ -138,6 +124,16 @@ class PostController extends Controller
                 'user_id' =>  $validated['user_id'],
                 'comment' => $validated['comment']
             ]);
+            $message = $validated['name'] . " comment on your post";
+            if (!$validated['is_my_post']) {
+                event(new PrivateChannelEvent($message, $validated['post_owner'], null));
+                AppNotification::create([
+                    'sender_id' => $validated['user_id'],
+                    'receiver_id' => $validated['post_owner'],
+                    'type' => 'post-notification-comment',
+                    'message' => $message
+                ]);
+            }
             return response()->json([
                 'success' => true,
                 'message' => 'You have Commented on this post',
@@ -180,7 +176,7 @@ class PostController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'all comments are received belong to the post',
-                'result' => ['comments' => $comments],
+                'result' => ['comments' => CommentResource::collection($comments)],
                 'errors' => null,
             ], 200);
         } catch (ValidationException $e) {
@@ -264,14 +260,21 @@ class PostController extends Controller
                 'page',
                 $page
             );
-
-
-            // $allPosts = Post::with(['user', 'likedByUsers:id'])->when($userId, function ($query) use ($userId) {
-            //     $query->where('user_id', $userId);
-            // })->withCount('comments', 'likedByUsers')->orderBy('created_at', 'desc')->paginate($perPage, ['*'], 'page', $page);
+            Log::info("POSTS", [
+                'posts' => $posts->items()
+            ]);
+            // return response()->json([
+            //     'message' => 'Retrieved all posts successfully!',
+            //     // 'result' => $posts->items(),
+            //     'result' => PostResource::collection($posts->items()),
+            //     'hasMore' => $posts->hasMorePages(),
+            //     'currentPage' => $posts->currentPage(),
+            //     'success' => true,
+            //     'errors' => null
+            // ]);
             return response()->json([
                 'message' => 'Retrieved all posts successfully!',
-                'result' => $posts->items(),
+                'result' => PostResource::collection($posts->items())->toArray($request),
                 'hasMore' => $posts->hasMorePages(),
                 'currentPage' => $posts->currentPage(),
                 'success' => true,
@@ -380,11 +383,14 @@ class PostController extends Controller
             ], 500);
         }
     }
-    public function deletet($id)
+    public function delete(Request $request)
     {
         try {
-            $post = Post::findOrFail($id);
-            $post->delete();
+            $validate = $request->validate([
+                'post_id' => 'required|integer'
+            ]);
+
+            $post = Post::where('id', $validate['post_id'])->delete();
 
             return response()->json([
                 'message' => 'Post deleted successfully!',

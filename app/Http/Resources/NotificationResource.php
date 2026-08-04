@@ -25,13 +25,14 @@ class NotificationResource extends JsonResource
                 'lastname' => $this->userAsReceiver->lastname,
                 'dp' => $this->userAsReceiver->dp,
             ],
-
+            'created_at' => $this->created_at->diffForHumans(),
             'sender' => [
                 'id' => $this->userAsSender->id,
                 'firstname' => $this->userAsSender->firstname,
                 'lastname' => $this->userAsSender->lastname,
                 'dp' => $this->userAsSender->dp,
             ],
+            'type' => $this->type,
             'is_send_by_me' => $request->user()->id === $this->sender_id
         ];
     }

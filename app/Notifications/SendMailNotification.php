@@ -4,12 +4,13 @@ namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class SendMailNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Dispatchable, Queueable;
 
     /**
      * Create a new notification instance.
